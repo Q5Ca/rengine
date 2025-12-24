@@ -3020,9 +3020,10 @@ def http_crawl(
 				subdomain,
 				subscan=self.subscan,
 				cdn=cdn)
-			self.notify(
-				fields={'IPs': f'• `{ip.address}`'},
-				add_meta_info=False)
+			if ip:
+				self.notify(
+					fields={'IPs': f'• `{ip.address}`'},
+					add_meta_info=False)
 
 		# Save subdomain and endpoint
 		if is_ran_from_subdomain_scan:
@@ -4453,11 +4454,13 @@ def save_endpoint(
 			urls=[http_url],
 			method='HEAD',
 			ctx=ctx)
-		if results:
-			endpoint_data = results[0]
-			endpoint_id = endpoint_data['endpoint_id']
-			created = endpoint_data['endpoint_created']
-			endpoint = EndPoint.objects.get(pk=endpoint_id)
+		if not results or not isinstance(results, list) or not isinstance(results[0], dict):
+			logger.error(f"http_crawl did not return endpoint data for {http_url}")
+			return None, False
+		endpoint_data = results[0]
+		endpoint_id = endpoint_data['endpoint_id']
+		created = endpoint_data['endpoint_created']
+		endpoint = EndPoint.objects.get(pk=endpoint_id)
 	elif not scheme:
 		return None, False
 	else: # add dumb endpoint without probing it
